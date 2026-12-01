@@ -48,7 +48,7 @@ public:
     virtual bool is_loaded() const = 0;
 
     /**
-     * @brief Forward inference (single input, supports initializer list)
+     * @brief Forward inference (ordered inputs, supports initializer list)
      * @param inputs Vector of input data vectors (usually single element)
      * @return Inference result vector
      */
@@ -59,6 +59,9 @@ public:
      * @return Model type ("torch" or "onnx")
      */
     virtual std::string get_model_type() const = 0;
+
+    // Whether the policy expects current observation followed by observation history.
+    virtual bool uses_policy_history_input() const { return false; }
 };
 
 /**
@@ -77,6 +80,8 @@ private:
 #endif
 
 public:
+    bool uses_policy_history_input() const override;
+
     TorchModel();
     ~TorchModel();
 

@@ -29,7 +29,7 @@
 |Robot Name (rname:=)|Pre-Trained Policy|Gazebo|Mujoco|Real|
 |-|-|-|-|-|
 |Unitree-A1 (a1)|legged_gym (IsaacGym)|✅|❌|✅|
-|Unitree-Go2 (go2)|himloco (IsaacGym)</br>robot_lab (IsaacSim)|✅|✅|✅</br>✅|
+|Unitree-Go2 (go2)|himloco (IsaacGym)</br>robot_lab (IsaacSim)</br>dreamwaq|✅|✅|✅</br>✅</br>⚪|
 |Unitree-Go2W (go2w)|robot_lab (IsaacSim)|✅|✅|✅|
 |Unitree-B2 (b2)|robot_lab (IsaacSim)|✅|✅|⚪|
 |Unitree-B2W (b2w)|robot_lab (IsaacSim)|✅|✅|⚪|
@@ -146,11 +146,29 @@ Examples:
 > [!TIP]
 > 如果 catkin build 报错: `Unable to find either executable 'empy' or Python module 'em'`, 在`catkin build` 之前执行 `catkin config -DPYTHON_EXECUTABLE=/usr/bin/python3`
 
+### 测试
+
+已准备好编译依赖（包括LibTorch）时，可单独构建并运行Go2策略推理回归测试，无需下载机器人描述文件：
+
+```bash
+cmake -S src/rl_sar -B cmake_build -DUSE_CMAKE=ON -DBUILD_TESTING=ON
+cmake --build cmake_build --target test_go2_policy_inference
+ctest --test-dir cmake_build -R go2_policy_inference --output-on-failure
+```
+
+测试覆盖DreamWaQ双输入推理、历史观测顺序和HIMLoco单输入兼容性。
+
 ## 运行
 
-下文中使用 **\<ROBOT\>/\<CONFIG\>** 代替表示不同的环境，如 `go2/himloco` 、 `go2w/robot_lab`。
+下文中使用 **\<ROBOT\>/\<CONFIG\>** 代替表示不同的环境，如 `go2/dreamwaq` 、 `go2w/robot_lab`。
 
-运行前请将训练好的pt模型文件拷贝到`rl_sar/src/rl_sar/policy/<ROBOT>/<CONFIG>`中，并配置`<ROBOT>/<CONFIG>/config.yaml`和`<ROBOT>/base.yaml`中的参数。
+运行前请将训练好的pt模型文件拷贝到`policy/<ROBOT>/<CONFIG>/`中，并配置`policy/<ROBOT>/<CONFIG>/config.yaml`和`policy/<ROBOT>/base.yaml`中的参数。
+
+### Go2策略
+
+Go2默认使用`go2/dreamwaq`，模型`dreamwaq.pt`及配套配置已包含在`policy/go2/dreamwaq/`中。
+
+如需切换策略，将`src/rl_sar/fsm_robot/fsm_go2.hpp`中的`rl.config_name`改为`"himloco"`或`"robot_lab"`后重新编译。此选择同时适用于Gazebo、Mujoco和Go2实机。
 
 ### 仿真
 
@@ -266,7 +284,7 @@ ros2 run web_video_server web_video_server
 |LB+X|P|电机Passive模式 (`kp=0, kd=8`)|
 |LB+RB|N/A|N/A (推荐设置为急停保护)|
 |**技能**|||
-|RB+DPadUp|Num1|基础Locomotion|
+|RB+DPadUp|Num1|基础Locomotion（Go2默认使用DreamWaQ）|
 |RB+DPadDown|Num2|技能2|
 |RB+DPadLeft|Num3|技能3|
 |RB+DPadRight|Num4|技能4|

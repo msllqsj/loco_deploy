@@ -734,6 +734,13 @@ endif()
 # ========================
 # only for test
 # ========================
+if(BUILD_TESTING AND USE_TORCH)
+    enable_testing()
+    add_executable(test_go2_policy_inference test/test_go2_policy_inference.cpp)
+    target_link_libraries(test_go2_policy_inference inference_runtime observation_buffer ${YAML_CPP_LIBRARIES})
+    add_test(NAME go2_policy_inference COMMAND test_go2_policy_inference)
+endif()
+
 # add_executable(test_observation_buffer test/test_observation_buffer.cpp)
 # target_link_libraries(test_observation_buffer
 #     observation_buffer

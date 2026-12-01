@@ -275,7 +275,9 @@ std::vector<float> RL_Real::Forward()
     {
         this->history_obs_buf.insert(clamped_obs);
         this->history_obs = this->history_obs_buf.get_obs_vec(this->params.Get<std::vector<int>>("observations_history"));
-        actions = this->model->forward({this->history_obs});
+        actions = this->model->uses_policy_history_input()
+            ? this->model->forward({clamped_obs, this->history_obs})
+            : this->model->forward({this->history_obs});
     }
     else
     {

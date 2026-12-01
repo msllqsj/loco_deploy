@@ -29,7 +29,7 @@ Support List:
 |Robot Name (rname:=)|Pre-Trained Policy|Gazebo|Mujoco|Real|
 |-|-|-|-|-|
 |Unitree-A1 (a1)|legged_gym (IsaacGym)|✅|❌|✅|
-|Unitree-Go2 (go2)|himloco (IsaacGym)</br>robot_lab (IsaacSim)|✅|✅|✅</br>✅|
+|Unitree-Go2 (go2)|himloco (IsaacGym)</br>robot_lab (IsaacSim)</br>dreamwaq|✅|✅|✅</br>✅</br>⚪|
 |Unitree-Go2W (go2w)|robot_lab (IsaacSim)|✅|✅|✅|
 |Unitree-B2 (b2)|robot_lab (IsaacSim)|✅|✅|⚪|
 |Unitree-B2W (b2w)|robot_lab (IsaacSim)|✅|✅|⚪|
@@ -146,11 +146,29 @@ Examples:
 > [!TIP]
 > If catkin build report errors: `Unable to find either executable 'empy' or Python module 'em'`, run `catkin config -DPYTHON_EXECUTABLE=/usr/bin/python3` before `catkin build`
 
+### Tests
+
+With the build dependencies, including LibTorch, already available, build and run the Go2 policy inference regression test without downloading robot descriptions:
+
+```bash
+cmake -S src/rl_sar -B cmake_build -DUSE_CMAKE=ON -DBUILD_TESTING=ON
+cmake --build cmake_build --target test_go2_policy_inference
+ctest --test-dir cmake_build -R go2_policy_inference --output-on-failure
+```
+
+This checks DreamWaQ dual-input inference, observation history order and HIMLoco single-input compatibility.
+
 ## Running
 
-In the following text, **\<ROBOT\>/\<CONFIG\>** is used to represent different environments, such as `go2/himloco` and `go2w/robot_lab`.
+In the following text, **\<ROBOT\>/\<CONFIG\>** is used to represent different environments, such as `go2/dreamwaq` and `go2w/robot_lab`.
 
-Before running, copy the trained pt model file to `rl_sar/src/rl_sar/policy/<ROBOT>/<CONFIG>`, and configure the parameters in `<ROBOT>/<CONFIG>/config.yaml` and `<ROBOT>/base.yaml`.
+Before running, copy the trained pt model file to `policy/<ROBOT>/<CONFIG>/`, and configure the parameters in `policy/<ROBOT>/<CONFIG>/config.yaml` and `policy/<ROBOT>/base.yaml`.
+
+### Go2 Policy
+
+Go2 uses `go2/dreamwaq` by default. The model `dreamwaq.pt` and its configuration are included in `policy/go2/dreamwaq/`.
+
+To switch policies, change `rl.config_name` in `src/rl_sar/fsm_robot/fsm_go2.hpp` to `"himloco"` or `"robot_lab"`, then rebuild. This selection applies to Gazebo, Mujoco and Go2 hardware.
 
 ### Simulation
 
@@ -266,7 +284,7 @@ Visit [http://robot.robotsfan.com/](http://robot.robotsfan.com/), fill in the IP
 |LB+X|P|N/A Motor passive mode (`kp=0, kd=8`)|
 |LB+RB|N/A|N/A (Recommended for emergency stop)|
 |**Skill**|||
-|RB+DPadUp|Num1|Basic Locomotion|
+|RB+DPadUp|Num1|Basic Locomotion (DreamWaQ by default for Go2)|
 |RB+DPadDown|Num2|Skill 2|
 |RB+DPadLeft|Num3|Skill 3|
 |RB+DPadRight|Num4|Skill 4|

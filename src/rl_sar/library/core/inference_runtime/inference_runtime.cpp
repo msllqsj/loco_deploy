@@ -56,6 +56,19 @@ bool TorchModel::load(const std::string& model_path)
     }
 }
 
+bool TorchModel::uses_policy_history_input() const
+{
+#ifdef USE_TORCH
+    if (loaded_)
+    {
+        const auto& arguments = model_.get_method("forward").function().getSchema().arguments();
+        return arguments.size() == 3 && arguments[1].name() == "policy_obs"
+               && arguments[2].name() == "policy_history";
+    }
+#endif
+    return false;
+}
+
 std::vector<float> TorchModel::forward(const std::vector<std::vector<float>>& inputs)
 {
     if (!loaded_)
@@ -66,9 +79,17 @@ std::vector<float> TorchModel::forward(const std::vector<std::vector<float>>& in
 #ifdef USE_TORCH
     try
     {
-        // Convert input vector to Torch tensor (use first input only)
-        const auto& input = inputs[0];
-        auto input_tensor = torch::tensor(input, torch::kFloat32).reshape({1, static_cast<int64_t>(input.size())});
+        if (inputs.empty())
+        {
+            throw std::invalid_argument("Torch inference requires at least one input");
+        }
+        std::vector<torch::jit::IValue> input_tensors;
+        input_tensors.reserve(inputs.size());
+        for (const auto& input : inputs)
+        {
+            input_tensors.emplace_back(
+                torch::tensor(input, torch::kFloat32).reshape({1, static_cast<int64_t>(input.size())}));
+        }
 
         // Disable gradient computation before each forward pass
         torch::autograd::GradMode::set_enabled(false);
@@ -77,7 +98,7 @@ std::vector<float> TorchModel::forward(const std::vector<std::vector<float>>& in
         torch::set_num_threads(1);
 
         // Execute forward inference
-        auto output = model_.forward({input_tensor}).toTensor();
+        auto output = model_.forward(input_tensors).toTensor();
 
         // Convert output tensor to vector
         return torch_to_vector(output);
